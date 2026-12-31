@@ -1506,15 +1506,11 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.device = "GPU"
-    prefs = bpy.context.preferences.addons["cycles"].preferences
-    try:
-        prefs.compute_device_type = "HIP"
-    except Exception:
-        pass
-    prefs.get_devices()
-    for d in prefs.devices:
-        d.use = (d.type == "HIP")
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    from cycles_device import configure_device
+    configure_device(scene)
     scene.cycles.samples = SAMPLES
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.010
@@ -1634,7 +1630,7 @@ def main():
         scene.camera = can_cam
 
     if SAVE_BLEND:
-        bp = os.path.join(OUT_DIR, "hero_tree.blend")
+        bp = os.path.join(OUT_DIR, "broadleaf_tree.blend")
         bpy.ops.wm.save_as_mainfile(filepath=bp)
         log("saved %s" % bp)
 

@@ -29,15 +29,18 @@ RW = int(arg("--rw", 2000))
 RH = int(arg("--rh", 2500))
 SPP = int(arg("--spp", 256))
 ONLY = arg("--cam", None)
+if ONLY and ONLY not in {"hero", "trunk", "canopy"}:
+    raise ValueError("--cam expects hero, trunk or canopy")
 
 os.makedirs(OUT, exist_ok=True)
 
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
-scene.cycles.device = "GPU"
-prefs = bpy.context.preferences.addons["cycles"].preferences
-for d in prefs.devices:
-    d.use = (d.type == "HIP")
+script_dir = os.path.dirname(os.path.abspath(__file__))
+if script_dir not in sys.path:
+    sys.path.insert(0, script_dir)
+from cycles_device import configure_device
+configure_device(scene)
 scene.cycles.samples = SPP
 scene.cycles.use_denoising = True
 scene.render.resolution_x = RW
@@ -58,8 +61,7 @@ for name, cam_name, w, h, margin, _ in PLAN:
         continue
     cam = bpy.data.objects.get(cam_name)
     if cam is None:
-        print("[batch] missing camera", cam_name)
-        continue
+        raise RuntimeError("Missing camera: " + cam_name)
     scene.camera = cam
     scene.render.resolution_x = w
     scene.render.resolution_y = h
